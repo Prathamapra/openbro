@@ -20,11 +20,11 @@ jobs:
           - os_name: linux
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_glob: target/x86_64-unknown-linux-gnu/release/*openbro_core*
+            artifact_glob: crates/openbro-core/target/x86_64-unknown-linux-gnu/release/*openbro_core*
           - os_name: windows
             runner: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact_glob: target/x86_64-pc-windows-msvc/release/*openbro_core*
+            artifact_glob: crates/openbro-core/target/x86_64-pc-windows-msvc/release/*openbro_core*
 
     steps:
       - uses: actions/checkout@v7
@@ -35,7 +35,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Build openbro-core
-        run: cargo build --release -p openbro-core --target ${{ matrix.target }}
+        run: cargo build --release --manifest-path crates/openbro-core/Cargo.toml --target ${{ matrix.target }}
 
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v4
@@ -72,7 +72,7 @@ jobs:
             -t armeabi-v7a \
             -t x86_64 \
             -o android/app/src/main/jniLibs \
-            build --release -p openbro-core
+            build --release --manifest-path crates/openbro-core/Cargo.toml
 
       - name: Build Android APK
         working-directory: android
