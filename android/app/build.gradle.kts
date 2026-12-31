@@ -38,5 +38,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     // Official Mozilla Gecko rendering engine for Android
-    implementation("org.mozilla.geckoview:geckoview:136.0.20250303152148")
+    implementation("org.mozilla.geckoview:geckoview:136.0.+")
 }
