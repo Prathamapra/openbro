@@ -64,8 +64,6 @@ jobs:
         run: cargo install cargo-ndk
 
       - name: Build Rust core (.so) for Android
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           cargo ndk \
             -t arm64-v8a \
