@@ -12,6 +12,10 @@ license = "MIT"
 readme = "README.md"
 publish = false
 
+[lib]
+name = "openbro"
+path = "src/platform/mod.rs"
+
 [features]
 default = ["engine-gecko"]
 # Replaces wry/WebKitGTK/WebView2/WKWebView with the embedded Gecko (libxul) backend.
