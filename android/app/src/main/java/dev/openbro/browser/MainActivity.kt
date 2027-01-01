@@ -279,7 +279,7 @@ class MainActivity : AppCompatActivity() {
 
             setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) {
-                    setText(currentTab.url)
+                    setText(if (currentTab.url == HOME_URL) "" else currentTab.url)
                     selectAll()
                 } else {
                     setText(displayHost(currentTab.url))
@@ -515,6 +515,11 @@ class MainActivity : AppCompatActivity() {
             ): GeckoResult<AllowOrDeny> {
                 val uri = request.uri
 
+                if (uri.startsWith("resource://")) {
+                    tab.url = uri
+                    return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                }
+
                 if (ublockEnabled && OpenBroCoreBridge.shouldBlockHost(uri, tab.url)) {
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
@@ -634,12 +639,16 @@ class MainActivity : AppCompatActivity() {
     private fun navigate(raw: String) {
         val trimmed = raw.trim()
         val url = when {
-            trimmed.isEmpty() -> HOME_URL
+            trimmed.isEmpty() ||
+                trimmed.equals("openbro://home", ignoreCase = true) ||
+                trimmed.startsWith("resource://") -> HOME_URL
             trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
             trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
-            else -> "https://duckduckgo.com/?q=$trimmed"
+            else -> "https://duckduckgo.com/?q=${java.net.URLEncoder.encode(trimmed, "UTF-8")}"
         }
-        val finalUrl = if (ublockEnabled) OpenBroCoreBridge.stripTrackingParams(url) else url
+        val finalUrl = if (ublockEnabled && !url.startsWith("resource://")) {
+            OpenBroCoreBridge.stripTrackingParams(url)
+        } else url
         currentTab.url = finalUrl
         currentTab.session.loadUri(finalUrl)
         syncToolbarToActiveTab()
@@ -769,6 +778,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun displayHost(rawUrl: String): String {
+        if (rawUrl.startsWith("resource://android/assets/home.html")) return "openbro://home"
         return try {
             URI(rawUrl).host?.removePrefix("www.") ?: rawUrl
         } catch (_: Exception) {
@@ -790,7 +800,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val HOME_URL = "https://duckduckgo.com/"
+        private const val HOME_URL = "resource://android/assets/home.html"
         private const val PREFS_NAME = "openbro_prefs"
         private const val KEY_UBLOCK_ENABLED = "ublock_enabled"
         private const val UBLOCK_ASSET_URI = "resource://android/assets/ublock/"
