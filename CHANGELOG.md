@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.4] - 2027-01-01
+
+- feat(ui): add new home page layout and sidebar chrome (3a5c272)
+
 ## [1.0.3] - 2027-01-01
 
 - feat(preview): add local preview server and configuration (44dfb99)
