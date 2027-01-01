@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val settings = GeckoRuntimeSettings.Builder()
-            .globalPrivacyControl(true)
+            .globalPrivacyControlEnabled(true)
             .javaScriptEnabled(true)
             .build()
 
