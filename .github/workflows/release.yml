@@ -174,12 +174,12 @@ jobs:
           rm -f "$STAGE/updater" "$STAGE/updater.ini" "$STAGE/update-settings.ini"
 
           # Install AutoConfig, Enterprise Policies, Zen-inspired obsidian chrome & home page.
-          mkdir -p "$STAGE/defaults/pref" "$STAGE/distribution/extensions" "$STAGE/openbro"
+          mkdir -p "$STAGE/defaults/pref" "$STAGE/distribution/extensions" "$STAGE/openbro-assets"
           cp packaging/gecko/defaults/pref/autoconfig.js "$STAGE/defaults/pref/autoconfig.js"
           cp packaging/gecko/openbro.cfg "$STAGE/openbro.cfg"
           cp packaging/gecko/distribution/policies.json "$STAGE/distribution/policies.json"
-          cp packaging/gecko/openbro/userChrome.css "$STAGE/openbro/userChrome.css"
-          cp packaging/gecko/openbro/userContent.css "$STAGE/openbro/userContent.css"
+          cp packaging/gecko/openbro/userChrome.css "$STAGE/openbro-assets/userChrome.css"
+          cp packaging/gecko/openbro/userContent.css "$STAGE/openbro-assets/userContent.css"
 
           node -e '
             const fs = require("fs");
@@ -187,7 +187,7 @@ jobs:
             const html = fs.readFileSync("packaging/gecko/openbro/home.html", "utf8")
               .replace("{{LOGO_DATA_URL}}", "data:image/png;base64," + logo);
             fs.writeFileSync(process.argv[1], html, "utf8");
-          ' "$STAGE/openbro/home.html"
+          ' "$STAGE/openbro-assets/home.html"
 
           # Bundle signed uBlock Origin XPI offline (auto-installed into new profiles, toggleable ON/OFF).
           UBO_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
@@ -353,14 +353,14 @@ jobs:
           Remove-Item -Force "$stage\updater.exe", "$stage\updater.ini", "$stage\update-settings.ini", "$stage\maintenanceservice*.exe" -ErrorAction SilentlyContinue
 
           # Install AutoConfig, Enterprise Policies, Zen-inspired obsidian chrome & home page.
-          New-Item -ItemType Directory -Force -Path "$stage\defaults\pref", "$stage\distribution\extensions", "$stage\openbro" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage\defaults\pref", "$stage\distribution\extensions", "$stage\openbro-assets" | Out-Null
           Copy-Item "packaging\gecko\defaults\pref\autoconfig.js" "$stage\defaults\pref\autoconfig.js" -Force
           Copy-Item "packaging\gecko\openbro.cfg" "$stage\openbro.cfg" -Force
           Copy-Item "packaging\gecko\distribution\policies.json" "$stage\distribution\policies.json" -Force
-          Copy-Item "packaging\gecko\openbro\userChrome.css" "$stage\openbro\userChrome.css" -Force
-          Copy-Item "packaging\gecko\openbro\userContent.css" "$stage\openbro\userContent.css" -Force
+          Copy-Item "packaging\gecko\openbro\userChrome.css" "$stage\openbro-assets\userChrome.css" -Force
+          Copy-Item "packaging\gecko\openbro\userContent.css" "$stage\openbro-assets\userContent.css" -Force
 
-          node -e "const fs=require('fs');const l=fs.readFileSync('assets/openbro-logo.png').toString('base64');const h=fs.readFileSync('packaging/gecko/openbro/home.html','utf8').replace('{{LOGO_DATA_URL}}','data:image/png;base64,'+l);fs.writeFileSync('$stage/openbro/home.html',h,'utf8');"
+          node -e "const fs=require('fs');const l=fs.readFileSync('assets/openbro-logo.png').toString('base64');const h=fs.readFileSync('packaging/gecko/openbro/home.html','utf8').replace('{{LOGO_DATA_URL}}','data:image/png;base64,'+l);fs.writeFileSync('$stage/openbro-assets/home.html',h,'utf8');"
 
           # Bundle signed uBlock Origin XPI offline.
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; "User-Agent" = "openbro-ci" }
