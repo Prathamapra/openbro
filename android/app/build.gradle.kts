@@ -11,8 +11,8 @@ android {
         applicationId = "dev.openbro.browser"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = System.getenv("OPENBRO_VERSION") ?: "1.0.5"
+        versionCode = 7
+        versionName = System.getenv("OPENBRO_VERSION") ?: "1.0.6"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
