@@ -125,7 +125,10 @@ jobs:
           cargo build --release -p openbro-core --target x86_64-unknown-linux-gnu
           cargo build --release -p openbro-desktop --target x86_64-unknown-linux-gnu
 
-      - name: Package standalone Linux browser
+      - name: Package Linux AppImage, .deb, and portable archive
+        env:
+          ARCH: x86_64
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           STAGE="openbro-${VERSION}-linux-x86_64"
           mkdir -p "$STAGE" release-artifacts
@@ -145,30 +148,60 @@ jobs:
           Type=Application
           Categories=Network;WebBrowser;
           DESKTOP
-          cat > "$STAGE/install.sh" <<'INSTALL'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          DIR="$(cd "$(dirname "$0")" && pwd)"
-          BIN_DIR="${HOME}/.local/bin"
-          APP_DIR="${HOME}/.local/share/applications"
-          ICON_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
-          mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
-          cp "$DIR/openbro" "$BIN_DIR/openbro"
-          chmod +x "$BIN_DIR/openbro"
-          cp "$DIR/openbro-logo.png" "$ICON_DIR/openbro.png"
-          sed "s|^Exec=.*|Exec=${BIN_DIR}/openbro|" "$DIR/openbro.desktop" > "$APP_DIR/openbro.desktop"
-          echo "Installed openbro to ${BIN_DIR}/openbro"
-          echo "Launch with: openbro (ensure ${BIN_DIR} is in your PATH)"
-          INSTALL
-          chmod +x "$STAGE/install.sh"
           tar -czf "release-artifacts/${STAGE}.tar.gz" "$STAGE"
+
+          # --- Build Debian (.deb) package ---
+          DEB_DIR="openbro_${VERSION}_amd64"
+          mkdir -p "$DEB_DIR/DEBIAN" \
+                   "$DEB_DIR/usr/bin" \
+                   "$DEB_DIR/usr/lib/openbro" \
+                   "$DEB_DIR/usr/share/applications" \
+                   "$DEB_DIR/usr/share/icons/hicolor/256x256/apps"
+          cp "$STAGE/openbro" "$DEB_DIR/usr/bin/openbro"
+          chmod 755 "$DEB_DIR/usr/bin/openbro"
+          cp "$STAGE/libopenbro_core.so" "$DEB_DIR/usr/lib/openbro/libopenbro_core.so"
+          chmod 644 "$DEB_DIR/usr/lib/openbro/libopenbro_core.so"
+          cp "$STAGE/openbro.desktop" "$DEB_DIR/usr/share/applications/openbro.desktop"
+          cp "$STAGE/openbro-logo.png" "$DEB_DIR/usr/share/icons/hicolor/256x256/apps/openbro.png"
+          cat > "$DEB_DIR/DEBIAN/control" <<CONTROL
+          Package: openbro
+          Version: ${VERSION}
+          Section: web
+          Priority: optional
+          Architecture: amd64
+          Depends: libgtk-3-0, libwebkit2gtk-4.1-0
+          Maintainer: Prathamapra <bhatpratham0@gmail.com>
+          Description: Minimalist, privacy-first web browser powered by openbro-core
+          CONTROL
+          dpkg-deb --build --root-owner-group "$DEB_DIR" "release-artifacts/${DEB_DIR}.deb"
+
+          # --- Build AppImage ---
+          APPDIR="openbro.AppDir"
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib"
+          cp "$STAGE/openbro" "$APPDIR/usr/bin/openbro"
+          chmod 755 "$APPDIR/usr/bin/openbro"
+          cp "$STAGE/libopenbro_core.so" "$APPDIR/usr/lib/libopenbro_core.so"
+          cp "$STAGE/openbro.desktop" "$APPDIR/openbro.desktop"
+          cp "$STAGE/openbro-logo.png" "$APPDIR/openbro.png"
+          cat > "$APPDIR/AppRun" <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="${HERE}/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec "${HERE}/usr/bin/openbro" "$@"
+          APPRUN
+          chmod 755 "$APPDIR/AppRun"
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          /tmp/appimagetool "$APPDIR" "release-artifacts/openbro-${VERSION}-x86_64.AppImage"
+          chmod +x "release-artifacts/openbro-${VERSION}-x86_64.AppImage"
+          rm -f /tmp/appimagetool
           ls -lh release-artifacts
 
-      - name: Upload Linux release artifact
+      - name: Upload Linux release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: openbro-linux-x86_64
-          path: release-artifacts/*.tar.gz
+          path: release-artifacts/*
 
   build-windows:
     name: Build Windows (x64)
@@ -200,7 +233,7 @@ jobs:
           cargo build --release -p openbro-core --target x86_64-pc-windows-msvc
           cargo build --release -p openbro-desktop --target x86_64-pc-windows-msvc
 
-      - name: Package Windows portable zip
+      - name: Package Windows portable zip & .exe installer
         shell: pwsh
         run: |
           $stage = "openbro-$env:VERSION-windows-x64-portable"
@@ -211,13 +244,20 @@ jobs:
           Copy-Item "README.md", "LICENSE", "CHANGELOG.md" "$stage/"
           if (Test-Path "docs") { Copy-Item -Recurse "docs" "$stage/" }
           Compress-Archive -Path "$stage/*" -DestinationPath "release-artifacts/$stage.zip" -Force
+
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=$env:VERSION" "packaging\windows\openbro.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
           Get-ChildItem "release-artifacts"
 
-      - name: Upload Windows release artifact
+      - name: Upload Windows release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: openbro-windows-x64
-          path: release-artifacts/*.zip
+          path: release-artifacts/*
 
   build-android:
     name: Build Android (APK & AAB)
@@ -285,6 +325,29 @@ jobs:
             --platform 24 \
             -o android/app/src/main/jniLibs \
             build --release -p openbro-core
+
+      - name: Bundle built-in uBlock Origin extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p android/app/src/main/assets/ublock
+          AUTH_HEADER=()
+          if [ -n "${GH_TOKEN:-}" ]; then
+            AUTH_HEADER=(-H "Authorization: Bearer ${GH_TOKEN}")
+          fi
+          UBO_URL=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/gorhill/uBlock/releases/latest \
+            | jq -r '.assets[] | select(.name | test("uBlock0_.*\\.firefox\\.signed\\.xpi$")) | .browser_download_url' \
+            | head -n 1)
+          if [ -z "$UBO_URL" ] || [ "$UBO_URL" = "null" ]; then
+            echo "::error::Failed to resolve latest uBlock Origin XPI release URL"
+            exit 1
+          fi
+          echo "Downloading uBlock Origin from ${UBO_URL}"
+          curl -fsSL "$UBO_URL" -o /tmp/ublock.xpi
+          rm -rf android/app/src/main/assets/ublock/*
+          unzip -q -o /tmp/ublock.xpi -d android/app/src/main/assets/ublock
+          rm -f /tmp/ublock.xpi
+          test -f android/app/src/main/assets/ublock/manifest.json
 
       - name: Build Android APK & AAB
         working-directory: android
