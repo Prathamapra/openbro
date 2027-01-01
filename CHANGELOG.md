@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.5] - 2027-01-01
+
+- refactor: Rename openbro directory to openbro-assets in release workflow (45e67ff)
+
 ## [1.0.4] - 2027-01-01
 
 - feat(ui): add new home page layout and sidebar chrome (3a5c272)
