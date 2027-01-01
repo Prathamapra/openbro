@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.3] - 2027-01-01
+
+- feat(preview): add local preview server and configuration (44dfb99)
+- feat(ci/android/linux): add uBlock Origin extension bundle, AppImage, and .deb packaging (a061c39)
+
 ## [1.0.2] - 2027-01-01
 
 - fix(desktop): bump package version to 1.0.1 (79f5ba6)
