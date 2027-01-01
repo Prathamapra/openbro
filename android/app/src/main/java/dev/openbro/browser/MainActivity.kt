@@ -8,7 +8,10 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
@@ -18,6 +21,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var geckoView: GeckoView
     private lateinit var session: GeckoSession
     private lateinit var addressBar: EditText
+    private var currentUrl: String = "https://duckduckgo.com/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +40,9 @@ class MainActivity : AppCompatActivity() {
         val logo = OpenBroLogoView(this).apply {
             layoutParams = LinearLayout.LayoutParams(96, 96).apply { rightMargin = 20 }
             setOnClickListener {
-                session.loadUri("https://duckduckgo.com/")
+                currentUrl = "https://duckduckgo.com/"
+                addressBar.setText(currentUrl)
+                session.loadUri(currentUrl)
             }
         }
 
@@ -69,6 +75,26 @@ class MainActivity : AppCompatActivity() {
 
         val runtime = GeckoRuntime.create(this, settings)
         session = GeckoSession()
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest
+            ): GeckoResult<AllowOrDeny> {
+                val uri = request.uri
+                if (OpenBroCoreBridge.shouldBlockHost(uri, currentUrl)) {
+                    return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
+                val cleaned = OpenBroCoreBridge.stripTrackingParams(uri)
+                if (cleaned != uri) {
+                    currentUrl = cleaned
+                    addressBar.setText(cleaned)
+                    session.loadUri(cleaned)
+                    return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
+                currentUrl = uri
+                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+            }
+        }
         session.open(runtime)
         geckoView.setSession(session)
 
@@ -76,7 +102,14 @@ class MainActivity : AppCompatActivity() {
         root.addView(geckoView)
         setContentView(root)
 
-        session.loadUri("https://duckduckgo.com/")
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                session.goBack()
+            }
+        })
+
+        addressBar.setText(currentUrl)
+        session.loadUri(currentUrl)
     }
 
     private fun navigate(raw: String) {
@@ -87,6 +120,8 @@ class MainActivity : AppCompatActivity() {
             else -> "https://duckduckgo.com/?q=$trimmed"
         }
         val cleaned = OpenBroCoreBridge.stripTrackingParams(url)
+        currentUrl = cleaned
+        addressBar.setText(cleaned)
         session.loadUri(cleaned)
     }
 }

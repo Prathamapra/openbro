@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>openbro toolbar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 52px;
+    overflow: hidden;
+    background: #0e1116;
+    color: #eef1f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    user-select: none;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: #0e1116;
+  }
+  .logo-btn {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    perspective: 280px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .logo-frame {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #000;
+    transition: transform 120ms ease-out, box-shadow 180ms ease;
+  }
+  .logo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.35);
+    pointer-events: none;
+  }
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #cfd6e3;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .nav-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+  .nav-btn:active {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .addr-form {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #0b0e13;
+    transition: border-color 140ms ease;
+  }
+  .addr-form:focus-within {
+    border-color: rgba(255, 36, 36, 0.75);
+  }
+  .addr-input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #eef1f6;
+    font-size: 13px;
+    outline: none;
+  }
+  .addr-input::placeholder {
+    color: #7d8696;
+  }
+  .shield {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #141922;
+    color: #9ba5b7;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .shield.active {
+    border-color: rgba(255, 36, 36, 0.45);
+    color: #ff6b6b;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #ff2424;
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button id="logoBtn" class="logo-btn" title="openbro home" aria-label="Home">
+      <span id="logoFrame" class="logo-frame">
+        <img src="{{LOGO_DATA_URL}}" alt="openbro" />
+      </span>
+    </button>
+
+    <div class="nav-group">
+      <button id="backBtn" class="nav-btn" title="Back" aria-label="Back">&#8592;</button>
+      <button id="fwdBtn" class="nav-btn" title="Forward" aria-label="Forward">&#8594;</button>
+      <button id="reloadBtn" class="nav-btn" title="Reload" aria-label="Reload">&#8635;</button>
+    </div>
+
+    <form id="addrForm" class="addr-form">
+      <input
+        id="addrInput"
+        class="addr-input"
+        type="text"
+        value="https://duckduckgo.com/"
+        placeholder="Search or enter URL"
+        spellcheck="false"
+        autocomplete="off"
+      />
+    </form>
+
+    <div id="shield" class="shield" title="Trackers blocked and tracking params stripped">
+      <span class="dot"></span>
+      <span id="shieldText">0 blocked</span>
+    </div>
+  </div>
+
+<script>
+  const send = (msg) => {
+    if (window.ipc && typeof window.ipc.postMessage === "function") {
+      window.ipc.postMessage(JSON.stringify(msg));
+    }
+  };
+
+  const logoBtn = document.getElementById("logoBtn");
+  const logoFrame = document.getElementById("logoFrame");
+  logoBtn.addEventListener("mousemove", (ev) => {
+    const r = logoBtn.getBoundingClientRect();
+    const px = (ev.clientX - r.left) / r.width - 0.5;
+    const py = (ev.clientY - r.top) / r.height - 0.5;
+    logoFrame.style.transform =
+      "rotateX(" + (-py * 30).toFixed(1) + "deg) rotateY(" + (px * 30).toFixed(1) + "deg) scale(1.1)";
+    logoFrame.style.boxShadow = "0 0 18px rgba(255,36,36,0.7)";
+  });
+  logoBtn.addEventListener("mouseleave", () => {
+    logoFrame.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+    logoFrame.style.boxShadow = "none";
+  });
+  logoBtn.addEventListener("click", () => {
+    logoFrame.animate(
+      [{ transform: "scale(0.92)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }],
+      { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+    );
+    send({ cmd: "home" });
+  });
+
+  document.getElementById("backBtn").addEventListener("click", () => send({ cmd: "back" }));
+  document.getElementById("fwdBtn").addEventListener("click", () => send({ cmd: "forward" }));
+  document.getElementById("reloadBtn").addEventListener("click", () => send({ cmd: "reload" }));
+
+  const addrForm = document.getElementById("addrForm");
+  const addrInput = document.getElementById("addrInput");
+  addrInput.addEventListener("focus", () => addrInput.select());
+  addrForm.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const value = addrInput.value.trim();
+    if (value) {
+      send({ cmd: "navigate", url: value });
+      addrInput.blur();
+    }
+  });
+
+  window.__openbroSetUrl = (url) => {
+    if (document.activeElement !== addrInput) {
+      addrInput.value = url;
+    }
+  };
+
+  window.__openbroSetShield = (blocked, stripped) => {
+    const total = blocked + stripped;
+    const shield = document.getElementById("shield");
+    const text = document.getElementById("shieldText");
+    text.textContent = total === 1 ? "1 blocked" : total + " blocked";
+    if (total > 0) shield.classList.add("active");
+    else shield.classList.remove("active");
+  };
+</script>
+</body>
+</html>

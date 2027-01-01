@@ -143,10 +143,12 @@ runs:
 
         const rootCargo = 'Cargo.toml';
         const coreCargo = 'crates/openbro-core/Cargo.toml';
+        const desktopCargo = 'crates/openbro-desktop/Cargo.toml';
         const androidGradle = 'android/app/build.gradle.kts';
 
         const rootVer = readCargoVersion(rootCargo);
         const coreVer = fs.existsSync(coreCargo) ? readCargoVersion(coreCargo) : rootVer;
+        const desktopVer = fs.existsSync(desktopCargo) ? readCargoVersion(desktopCargo) : rootVer;
         const gradle = fs.existsSync(androidGradle)
           ? readGradleVersion(androidGradle)
           : { versionName: rootVer, versionCode: 1 };
@@ -154,6 +156,7 @@ runs:
         for (const [label, v] of [
           [rootCargo, rootVer],
           [coreCargo, coreVer],
+          [desktopCargo, desktopVer],
           [androidGradle, gradle.versionName],
         ]) {
           if (!SEMVER_RE.test(v)) {
@@ -169,9 +172,9 @@ runs:
         let nextCode = gradle.versionCode;
 
         if (mode === 'verify') {
-          if (rootVer !== coreVer || rootVer !== gradle.versionName) {
+          if (rootVer !== coreVer || rootVer !== desktopVer || rootVer !== gradle.versionName) {
             fail(
-              `Version mismatch across platforms: ${rootCargo}=${rootVer}, ${coreCargo}=${coreVer}, ${androidGradle}=${gradle.versionName}`
+              `Version mismatch across platforms: ${rootCargo}=${rootVer}, ${coreCargo}=${coreVer}, ${desktopCargo}=${desktopVer}, ${androidGradle}=${gradle.versionName}`
             );
           }
           if (expectedTag) {
@@ -224,6 +227,7 @@ runs:
           if (process.env.VC_UPDATE_FILES === 'true') {
             writeCargoVersion(rootCargo, nextVersion);
             if (fs.existsSync(coreCargo)) writeCargoVersion(coreCargo, nextVersion);
+            if (fs.existsSync(desktopCargo)) writeCargoVersion(desktopCargo, nextVersion);
             if (fs.existsSync(androidGradle)) writeGradleVersion(androidGradle, nextVersion, nextCode);
           }
         } else {

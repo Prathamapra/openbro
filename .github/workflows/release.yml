@@ -73,7 +73,7 @@ jobs:
         env:
           TAG: ${{ steps.vc.outputs.tag }}
         run: |
-          git add Cargo.toml crates/openbro-core/Cargo.toml android/app/build.gradle.kts CHANGELOG.md
+          git add Cargo.toml crates/openbro-core/Cargo.toml crates/openbro-desktop/Cargo.toml android/app/build.gradle.kts CHANGELOG.md
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): ${TAG} [skip ci]"
             git push origin HEAD
@@ -107,19 +107,60 @@ jobs:
         with:
           key: release-linux-x86_64
 
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            pkg-config
+
       - name: Test openbro-core
         run: cargo test -p openbro-core --target x86_64-unknown-linux-gnu
 
-      - name: Build openbro-core (release)
-        run: cargo build --release -p openbro-core --target x86_64-unknown-linux-gnu
+      - name: Build openbro & openbro-core (release)
+        run: |
+          cargo build --release -p openbro-core --target x86_64-unknown-linux-gnu
+          cargo build --release -p openbro-desktop --target x86_64-unknown-linux-gnu
 
-      - name: Package Linux archive
+      - name: Package standalone Linux browser
         run: |
           STAGE="openbro-${VERSION}-linux-x86_64"
           mkdir -p "$STAGE" release-artifacts
+          cp target/x86_64-unknown-linux-gnu/release/openbro "$STAGE/openbro"
+          chmod +x "$STAGE/openbro"
           cp target/x86_64-unknown-linux-gnu/release/libopenbro_core.so "$STAGE/"
+          cp assets/openbro-logo.png "$STAGE/"
           cp README.md LICENSE CHANGELOG.md "$STAGE/"
           [ -d docs ] && cp -r docs "$STAGE/"
+          cat > "$STAGE/openbro.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Name=openbro
+          Comment=Minimalist privacy-first web browser
+          Exec=openbro
+          Icon=openbro
+          Terminal=false
+          Type=Application
+          Categories=Network;WebBrowser;
+          DESKTOP
+          cat > "$STAGE/install.sh" <<'INSTALL'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          BIN_DIR="${HOME}/.local/bin"
+          APP_DIR="${HOME}/.local/share/applications"
+          ICON_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
+          mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
+          cp "$DIR/openbro" "$BIN_DIR/openbro"
+          chmod +x "$BIN_DIR/openbro"
+          cp "$DIR/openbro-logo.png" "$ICON_DIR/openbro.png"
+          sed "s|^Exec=.*|Exec=${BIN_DIR}/openbro|" "$DIR/openbro.desktop" > "$APP_DIR/openbro.desktop"
+          echo "Installed openbro to ${BIN_DIR}/openbro"
+          echo "Launch with: openbro (ensure ${BIN_DIR} is in your PATH)"
+          INSTALL
+          chmod +x "$STAGE/install.sh"
           tar -czf "release-artifacts/${STAGE}.tar.gz" "$STAGE"
           ls -lh release-artifacts
 
@@ -154,15 +195,19 @@ jobs:
       - name: Test openbro-core
         run: cargo test -p openbro-core --target x86_64-pc-windows-msvc
 
-      - name: Build openbro-core (release)
-        run: cargo build --release -p openbro-core --target x86_64-pc-windows-msvc
+      - name: Build openbro.exe & openbro-core (release)
+        run: |
+          cargo build --release -p openbro-core --target x86_64-pc-windows-msvc
+          cargo build --release -p openbro-desktop --target x86_64-pc-windows-msvc
 
       - name: Package Windows portable zip
         shell: pwsh
         run: |
           $stage = "openbro-$env:VERSION-windows-x64-portable"
           New-Item -ItemType Directory -Force -Path $stage, "release-artifacts" | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/openbro.exe" "$stage/"
           Copy-Item "target/x86_64-pc-windows-msvc/release/openbro_core.dll" "$stage/"
+          Copy-Item "assets/openbro-logo.png" "$stage/"
           Copy-Item "README.md", "LICENSE", "CHANGELOG.md" "$stage/"
           if (Test-Path "docs") { Copy-Item -Recurse "docs" "$stage/" }
           Compress-Archive -Path "$stage/*" -DestinationPath "release-artifacts/$stage.zip" -Force

@@ -105,6 +105,9 @@ update_cargo_version "Cargo.toml"
 if [ -f "crates/openbro-core/Cargo.toml" ]; then
   update_cargo_version "crates/openbro-core/Cargo.toml"
 fi
+if [ -f "crates/openbro-desktop/Cargo.toml" ]; then
+  update_cargo_version "crates/openbro-desktop/Cargo.toml"
+fi
 
 if [ -f "android/app/build.gradle.kts" ]; then
   GRADLE_TMP="android/app/build.gradle.kts.tmp"
@@ -159,6 +162,7 @@ fi
 
 git add Cargo.toml CHANGELOG.md
 [ -f "crates/openbro-core/Cargo.toml" ] && git add crates/openbro-core/Cargo.toml
+[ -f "crates/openbro-desktop/Cargo.toml" ] && git add crates/openbro-desktop/Cargo.toml
 [ -f "android/app/build.gradle.kts" ] && git add android/app/build.gradle.kts
 
 git commit -m "chore(release): ${TAG} [skip ci]"

@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/openbro-core"]
+members = [".", "crates/openbro-core", "crates/openbro-desktop"]
 resolver = "2"
 
 [package]
