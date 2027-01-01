@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "openbro"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.89"
 description = "Cross-platform minimalist web browser modeled on Hansolox80/gunwale using Mozilla Gecko (libxul on desktop, GeckoView on Android)."

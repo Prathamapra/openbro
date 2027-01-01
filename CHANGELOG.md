@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.1] - 2027-01-01
+
+- ci: set GH_REPO environment variable in release workflow (7876d91)
+- build(ci): use long form cargo-ndk platform flag (aa44460)
+- build(ci): replace setup-android action with manual SDK setup (90fe293)
+- fix(android): update GeckoRuntimeSettings privacy control method (781cfbd)
+- chore(release): enhance release workflow and versioning automation (92adccc)
+- Update build.gradle.kts (800036f)
+- Create gradle.properties (485e81f)
+- Update settings.gradle.kts (46edd66)
+- Update release.yml (35b095d)
+- Update release.yml (4a1db07)
+- Update Cargo.toml (aec32ec)
+- Update release.yml (ff3fd90)
+- Update release.yml (02a2b85)
+- Create release.yml (876c630)
+- Create .gitignore (10c7c4d)
+- Add files via upload (8680680)
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
