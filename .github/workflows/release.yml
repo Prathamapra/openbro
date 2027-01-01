@@ -294,6 +294,7 @@ jobs:
       - name: Publish or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.version.outputs.tag }}
           IS_PRERELEASE: ${{ needs.version.outputs.is_prerelease }}
           CHANGELOG_ENTRY: ${{ needs.version.outputs.changelog_entry }}
