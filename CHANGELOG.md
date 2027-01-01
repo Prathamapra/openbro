@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.2] - 2027-01-01
+
+- fix(desktop): bump package version to 1.0.1 (79f5ba6)
+- feat(desktop): add openbro-desktop workspace member and CI support (9bd303f)
+
 ## [1.0.1] - 2027-01-01
 
 - ci: set GH_REPO environment variable in release workflow (7876d91)
